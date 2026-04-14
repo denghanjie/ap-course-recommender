@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AP Course Recommender | Find the Best APs for Your Major</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Crimson+Pro:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f8f9fc;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+            --card-bg: rgba(255, 255, 255, 0.72);
+            --card-border: rgba(255, 255, 255, 0.85);
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04), 0 2px 4px -1px rgba(0, 0, 0, 0.02);
+            --shadow-hover: 0 20px 25px -5px rgba(0, 0, 0, 0.06), 0 10px 10px -5px rgba(0, 0, 0, 0.02);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Crimson Pro', Georgia, serif;
+            background: var(--bg);
+            color: var(--text-main);
+            line-height: 1.6;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Soft ambient background */
+        .ambient {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .ambient-blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.28;
+        }
+        .blob-1 { width: 500px; height: 500px; background: #bfdbfe; top: -120px; right: -80px; }
+        .blob-2 { width: 420px; height: 420px; background: #ddd6fe; bottom: -100px; left: -60px; }
+        .blob-3 { width: 360px; height: 360px; background: #fed7aa; top: 40%; left: 30%; opacity: 0.18; }
+
+        .container {
+            position: relative;
+            z-index: 2;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 4rem 1.5rem;
+        }
+
+        h1, h2, h3, .btn, .tag-btn, .search-btn, .course-title, .stat-number, .section-title, .hero-badge, .quick-tags-label, .author-name {
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 3.5rem;
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: rgba(255,255,255,0.6);
+            border: 1px solid rgba(37, 99, 235, 0.15);
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--accent);
+            margin-bottom: 1.5rem;
+            backdrop-filter: blur(8px);
+        }
+
+        .hero-title {
+            font-size: clamp(2.5rem, 6vw, 4rem);
+            font-weight: 700;
+            line-height: 1.1;
+            letter-spacing: -0.03em;
+            margin-bottom: 1rem;
+            color: var(--text-main);
+        }
+
+        .hero-title span {
+            background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 50%, #06b6d4 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-subtitle {
+            font-size: 1.25rem;
+            color: var(--text-muted);
+            max-width: 560px;
+            margin: 0 auto;
+            line-height: 1.5;
+        }
+
+        /* Search */
+        .search-wrap {
+            max-width: 640px;
+            margin: 0 auto 3rem;
+            animation: fadeInUp 0.8s ease-out 0.15s both;
+            position: relative;
+        }
+        .search-box {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 0.75rem 0.75rem 1.25rem;
+            background: rgba(255,255,255,0.78);
+            border: 1px solid rgba(30, 41, 59, 0.06);
+            border-radius: 1rem;
+            backdrop-filter: blur(12px);
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+        }
+        .search-box:focus-within {
+            border-color: rgba(37, 99, 235, 0.25);
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.06), var(--shadow-hover);
+        }
+        .search-box svg {
+            width: 1.25rem;
+            height: 1.25rem;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+        #majorInput {
+            flex: 1;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 1.05rem;
+            font-weight: 500;
+            color: var(--text-main);
+        }
+        #majorInput::placeholder { color: #94a3b8; }
+        .search-btn {
+            padding: 0.75rem 1.5rem;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: 0.75rem;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+        .search-btn:hover {
+            background: var(--accent-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 10px 20px -4px rgba(37, 99, 235, 0.25);
+        }
+
+        /* Suggestions */
+        #suggestions {
+            position: absolute;
+            top: calc(100% + 0.5rem);
+            left: 0;
+            right: 0;
+            background: rgba(255,255,255,0.96);
+            border: 1px solid rgba(30, 41, 59, 0.06);
+            border-radius: 0.875rem;
+            overflow: hidden;
+            backdrop-filter: blur(16px);
+            box-shadow: var(--shadow-hover);
+            z-index: 50;
+        }
+        #suggestions.hidden { display: none; }
+        .suggestion-item {
+            padding: 0.875rem 1.25rem;
+            cursor: pointer;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--text-main);
+            border-bottom: 1px solid rgba(30, 41, 59, 0.04);
+            transition: all 0.15s ease;
+        }
+        .suggestion-item:hover { background: #eff6ff; color: var(--accent); }
+        .suggestion-item:last-child { border-bottom: none; }
+
+        /* Quick tags */
+        .quick-tags-section {
+            text-align: center;
+            margin-bottom: 3rem;
+            animation: fadeInUp 0.8s ease-out 0.3s both;
+        }
+        .quick-tags-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            font-weight: 600;
+            margin-bottom: 0.875rem;
+        }
+        .quick-tags {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        .tag-btn {
+            padding: 0.5rem 1rem;
+            background: rgba(255,255,255,0.55);
+            border: 1px solid rgba(30, 41, 59, 0.06);
+            border-radius: 999px;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            backdrop-filter: blur(4px);
+        }
+        .tag-btn:hover {
+            background: #fff;
+            border-color: rgba(37, 99, 235, 0.2);
+            color: var(--accent);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        /* Results */
+        .results-header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+            animation: fadeIn 0.5s ease-out;
+        }
+        .results-major {
+            font-size: clamp(1.75rem, 4vw, 2.75rem);
+            font-weight: 700;
+            margin-bottom: 0.375rem;
+            color: var(--text-main);
+            letter-spacing: -0.02em;
+        }
+        .results-subtitle {
+            font-size: 1.15rem;
+            color: var(--text-muted);
+        }
+
+        .priority-section {
+            margin-bottom: 2.5rem;
+            animation: fadeInUp 0.5s ease-out;
+        }
+        .section-header {
+            display: flex;
+            align-items: baseline;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+        .section-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+        .section-subtitle {
+            font-size: 1rem;
+            color: var(--text-muted);
+        }
+        .course-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1rem;
+        }
+
+        /* Course cards */
+        .course-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 1rem;
+            padding: 1.25rem;
+            backdrop-filter: blur(12px);
+            box-shadow: var(--shadow);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .course-card::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+        }
+        .course-card:hover {
+            transform: translateY(-4px);
+            background: rgba(255,255,255,0.9);
+            box-shadow: var(--shadow-hover);
+        }
+        .priority-essential::before { background: #ef4444; }
+        .priority-recommended::before { background: #f59e0b; }
+        .priority-useful::before { background: #10b981; }
+        .priority-gened::before { background: #64748b; }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.875rem;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .category-badge {
+            padding: 0.3rem 0.7rem;
+            border-radius: 999px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .priority-badge {
+            padding: 0.3rem 0.7rem;
+            border-radius: 999px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .cat-math { background: #fee2e2; color: #b91c1c; }
+        .cat-science { background: #d1fae5; color: #047857; }
+        .cat-english { background: #fef3c7; color: #b45309; }
+        .cat-history { background: #dbeafe; color: #1d4ed8; }
+        .cat-arts { background: #f3e8ff; color: #7c3aed; }
+        .cat-language { background: #cffafe; color: #0e7490; }
+        .cat-cs { background: #ccfbf1; color: #0f766e; }
+        .cat-capstone { background: #ffedd5; color: #c2410c; }
+        .cat-career { background: #e0e7ff; color: #4338ca; }
+        .cat-default { background: #f1f5f9; color: #475569; }
+
+        .badge-essential { background: #fef2f2; color: #dc2626; }
+        .badge-recommended { background: #fffbeb; color: #d97706; }
+        .badge-useful { background: #ecfdf5; color: #059669; }
+        .badge-gened { background: #f8fafc; color: #475569; }
+
+        .course-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+            color: var(--text-main);
+            line-height: 1.3;
+        }
+        .course-duration {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 500;
+        }
+        .course-desc {
+            font-size: 1rem;
+            color: var(--text-muted);
+            line-height: 1.45;
+        }
+
+        /* No match */
+        .no-match {
+            text-align: center;
+            padding: 3rem 1.5rem;
+            max-width: 520px;
+            margin: 0 auto;
+        }
+        .no-match-icon {
+            width: 4.5rem;
+            height: 4.5rem;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.25rem;
+            font-size: 2rem;
+            border: 1px solid rgba(30, 41, 59, 0.06);
+            color: var(--text-muted);
+        }
+        .no-match-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: var(--text-main);
+        }
+        .no-match-text {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            margin-bottom: 1.5rem;
+        }
+        .quick-tags-alt {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        /* Summary */
+        .summary-card {
+            margin-top: 2.5rem;
+            padding: 2rem;
+            background: rgba(255,255,255,0.6);
+            border: 1px solid var(--card-border);
+            border-radius: 1.25rem;
+            text-align: center;
+            backdrop-filter: blur(12px);
+            box-shadow: var(--shadow);
+            animation: fadeInUp 0.5s ease-out;
+        }
+        .stats-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 2.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            line-height: 1;
+            margin-bottom: 0.375rem;
+        }
+        .stat-blue { color: #2563eb; }
+        .stat-indigo { color: #4f46e5; }
+        .stat-emerald { color: #059669; }
+        .stat-label {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .summary-note {
+            font-size: 1.05rem;
+            color: var(--text-muted);
+            max-width: 640px;
+            margin: 0 auto;
+            line-height: 1.5;
+        }
+
+        /* Author footer */
+        .author-footer {
+            margin-top: 4rem;
+            padding: 1.75rem;
+            background: rgba(255,255,255,0.6);
+            border: 1px solid var(--card-border);
+            border-radius: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.25rem;
+            text-align: center;
+            backdrop-filter: blur(12px);
+            box-shadow: var(--shadow);
+            animation: fadeInUp 0.8s ease-out 0.45s both;
+        }
+        @media (min-width: 640px) {
+            .author-footer {
+                flex-direction: row;
+                text-align: left;
+            }
+        }
+        .author-qr {
+            width: 5.5rem;
+            height: 5.5rem;
+            border-radius: 0.75rem;
+            object-fit: cover;
+            border: 1px solid rgba(30, 41, 59, 0.06);
+            box-shadow: var(--shadow);
+        }
+        .author-name {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 0.125rem;
+            color: var(--text-main);
+        }
+        .author-role {
+            color: var(--text-muted);
+            margin-bottom: 0.75rem;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+        .author-email {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+            color: var(--accent);
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 600;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: color 0.2s ease;
+        }
+        .author-email:hover { color: var(--accent-hover); }
+        .author-email svg { width: 0.875rem; height: 0.875rem; }
+
+        /* Animations */
+        .fade-in { animation: fadeIn 0.5s ease-out forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 640px) {
+            .container { padding: 2.5rem 1rem; }
+            .search-box { flex-wrap: wrap; padding: 0.75rem; }
+            .search-btn { width: 100%; }
+            .course-grid { grid-template-columns: 1fr; }
+            .stats-grid { gap: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="ambient">
+        <div class="ambient-blob blob-1"></div>
+        <div class="ambient-blob blob-2"></div>
+        <div class="ambient-blob blob-3"></div>
+    </div>
+
+    <div class="container">
+        <div class="hero">
+            <div class="hero-badge">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+                42 AP Courses Mapped
+            </div>
+            <h1 class="hero-title"><span>AP Course Recommender</span></h1>
+            <p class="hero-subtitle">Enter any U.S. college major and discover which AP courses will give you the strongest foundation, save tuition, and impress admissions.</p>
+        </div>
+
+        <div class="search-wrap">
+            <div class="search-box">
+                <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                <input type="text" id="majorInput" placeholder="e.g. Computer Science, Pre-Med, Business, Psychology..." autocomplete="off">
+                <button onclick="findRecommendations()" class="search-btn">Search</button>
+            </div>
+            <div id="suggestions" class="hidden"></div>
+        </div>
+
+        <div class="quick-tags-section">
+            <p class="quick-tags-label">Popular majors</p>
+            <div class="quick-tags">
+                <button onclick="setMajor('Computer Science')" class="tag-btn">Computer Science</button>
+                <button onclick="setMajor('Engineering')" class="tag-btn">Engineering</button>
+                <button onclick="setMajor('Pre-Med')" class="tag-btn">Pre-Med</button>
+                <button onclick="setMajor('Business')" class="tag-btn">Business</button>
+                <button onclick="setMajor('Psychology')" class="tag-btn">Psychology</button>
+                <button onclick="setMajor('English')" class="tag-btn">English</button>
+                <button onclick="setMajor('Economics')" class="tag-btn">Economics</button>
+                <button onclick="setMajor('Political Science')" class="tag-btn">Political Science</button>
+                <button onclick="setMajor('Cybersecurity')" class="tag-btn">Cybersecurity</button>
+                <button onclick="setMajor('Nursing')" class="tag-btn">Nursing</button>
+                <button onclick="setMajor('Communications')" class="tag-btn">Communications</button>
+                <button onclick="setMajor('Criminal Justice')" class="tag-btn">Criminal Justice</button>
+                <button onclick="setMajor('Accounting')" class="tag-btn">Accounting</button>
+                <button onclick="setMajor('Data Science')" class="tag-btn">Data Science</button>
+                <button onclick="setMajor('Game Design')" class="tag-btn">Game Design</button>
+                <button onclick="setMajor('Graphic Design')" class="tag-btn">Graphic Design</button>
+                <button onclick="setMajor('Public Health')" class="tag-btn">Public Health</button>
+                <button onclick="setMajor('Biomedical Engineering')" class="tag-btn">Biomedical Engineering</button>
+                <button onclick="setMajor('Journalism')" class="tag-btn">Journalism</button>
+                <button onclick="setMajor('Physical Therapy')" class="tag-btn">Physical Therapy</button>
+            </div>
+        </div>
+
+        <div id="results"></div>
+
+        <div class="author-footer">
+            <img src="QRCode.jpg" alt="WeChat QR Code" class="author-qr">
+            <div>
+                <h3 class="author-name">Hanjie Deng <span style="color: var(--text-muted); font-weight: 500;">/ 邓老师</span></h3>
+                <p class="author-role">Author of AP Course Recommender</p>
+                <a href="mailto:denghanjiejohnny@gmail.com" class="author-email">
+                    <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                    denghanjiejohnny@gmail.com
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // AP Course Database with metadata
+        const apCourses = {
+            "AP Calculus AB": { category: "Math", duration: "1 semester", desc: "First-semester college calculus (differential & integral)." },
+            "AP Calculus BC": { category: "Math", duration: "2 semesters", desc: "Full first-year college calculus sequence." },
+            "AP Statistics": { category: "Math", duration: "1 semester", desc: "Introductory non-calculus-based college statistics." },
+            "AP Precalculus": { category: "Math", duration: "1 semester", desc: "College precalculus or algebra with trigonometry." },
+            "AP Biology": { category: "Science", duration: "2 semesters", desc: "Introductory college biology for biology majors." },
+            "AP Chemistry": { category: "Science", duration: "2 semesters", desc: "One-year introductory college general chemistry." },
+            "AP Physics 1: Algebra-Based": { category: "Science", duration: "1 semester", desc: "First-semester algebra-based physics." },
+            "AP Physics 2: Algebra-Based": { category: "Science", duration: "1 semester", desc: "Second-semester algebra-based physics." },
+            "AP Physics C: Mechanics": { category: "Science", duration: "1 semester", desc: "Calculus-based mechanics for physical sciences/engineering." },
+            "AP Physics C: Electricity and Magnetism": { category: "Science", duration: "1 semester", desc: "Calculus-based E&M for physical sciences/engineering." },
+            "AP Environmental Science": { category: "Science", duration: "1 semester", desc: "Introductory college environmental science." },
+            "AP Computer Science A": { category: "CS", duration: "1 semester", desc: "Introductory college computer science & Java programming." },
+            "AP Computer Science Principles": { category: "CS", duration: "1 semester", desc: "Broad first-semester computing concepts course." },
+            "AP English Language and Composition": { category: "English", duration: "1 semester", desc: "College-level literary analysis & rhetoric." },
+            "AP English Literature and Composition": { category: "English", duration: "1 semester", desc: "College-level literature course." },
+            "AP United States History": { category: "History", duration: "2 semesters", desc: "Introductory college U.S. history survey." },
+            "AP World History: Modern": { category: "History", duration: "2 semesters", desc: "Introductory modern world history course." },
+            "AP European History": { category: "History", duration: "2 semesters", desc: "College survey of modern European history." },
+            "AP United States Government and Politics": { category: "History", duration: "1 semester", desc: "Introductory U.S. government course." },
+            "AP Comparative Government and Politics": { category: "History", duration: "1 semester", desc: "Comparative government & politics course." },
+            "AP Macroeconomics": { category: "History", duration: "1 semester", desc: "One-semester introductory macroeconomics." },
+            "AP Microeconomics": { category: "History", duration: "1 semester", desc: "One-semester introductory microeconomics." },
+            "AP Psychology": { category: "History", duration: "1 semester", desc: "Introductory college psychology course." },
+            "AP Human Geography": { category: "History", duration: "1 semester", desc: "Introductory college human geography." },
+            "AP African American Studies": { category: "History", duration: "2 semesters", desc: "Introductory African American Studies course." },
+            "AP Art History": { category: "Arts", duration: "2 semesters", desc: "Two-semester introductory art history survey." },
+            "AP Music Theory": { category: "Arts", duration: "1-2 semesters", desc: "College introductory music theory course." },
+            "AP 2-D Art and Design": { category: "Arts", duration: "1-2 semesters", desc: "Introductory college 2-D art and design." },
+            "AP 3-D Art and Design": { category: "Arts", duration: "1-2 semesters", desc: "Introductory college 3-D art and design." },
+            "AP Drawing": { category: "Arts", duration: "1-2 semesters", desc: "Introductory college drawing course." },
+            "AP Spanish Language and Culture": { category: "Language", duration: "2 semesters", desc: "Intermediate college Spanish (3rd-4th semester)." },
+            "AP Spanish Literature and Culture": { category: "Language", duration: "1 semester", desc: "Introductory survey of literature written in Spanish." },
+            "AP French Language and Culture": { category: "Language", duration: "2 semesters", desc: "Intermediate college French (3rd-4th semester)." },
+            "AP German Language and Culture": { category: "Language", duration: "2 semesters", desc: "Intermediate college German (3rd-4th semester)." },
+            "AP Italian Language and Culture": { category: "Language", duration: "2 semesters", desc: "Intermediate college Italian (3rd-4th semester)." },
+            "AP Latin": { category: "Language", duration: "2 semesters", desc: "Intermediate college Latin (3rd-4th semester)." },
+            "AP Chinese Language and Culture": { category: "Language", duration: "1 semester", desc: "4th-semester intermediate Mandarin Chinese." },
+            "AP Japanese Language and Culture": { category: "Language", duration: "1 semester", desc: "4th-semester intermediate Japanese." },
+            "AP Business with Personal Finance": { category: "Career", duration: "1 semester", desc: "Introductory business principles and personal finance." },
+            "AP Cybersecurity": { category: "CS", duration: "2 semesters", desc: "First-year college introductory cybersecurity course." },
+            "AP Research": { category: "Capstone", duration: "2 semesters", desc: "Interdisciplinary research skills course." },
+            "AP Seminar": { category: "Capstone", duration: "2 semesters", desc: "Interdisciplinary critical thinking & collaboration." }
+        };
+
+        // Major Recommendations Database
+        const majorMap = {
+            // STEM
+            "computer science": {
+                name: "Computer Science",
+                aliases: ["cs", "software engineering", "computing", "cybersecurity", "artificial intelligence", "machine learning", "web development", "programming"],
+                essential: ["AP Computer Science A", "AP Calculus BC"],
+                recommended: ["AP Statistics", "AP Physics C: Mechanics", "AP Cybersecurity"],
+                useful: ["AP Computer Science Principles", "AP Physics 1: Algebra-Based", "AP English Language and Composition"],
+                gened: ["AP Psychology", "AP Macroeconomics", "AP Microeconomics"]
+            },
+            "engineering": {
+                name: "Engineering",
+                aliases: ["mechanical engineering", "electrical engineering", "civil engineering", "chemical engineering", "aerospace engineering", "materials science", "general engineering"],
+                essential: ["AP Calculus BC", "AP Physics C: Mechanics", "AP Physics C: Electricity and Magnetism"],
+                recommended: ["AP Chemistry", "AP Computer Science A"],
+                useful: ["AP Statistics", "AP Physics 1: Algebra-Based", "AP Environmental Science"],
+                gened: ["AP English Language and Composition", "AP Macroeconomics"]
+            },
+            "pre-med": {
+                name: "Pre-Med / Medicine",
+                aliases: ["premed", "pre med", "medicine", "medical school", "md", "doctor", "physician", "pharmacy", "dentistry", "veterinary", "health sciences"],
+                essential: ["AP Biology", "AP Chemistry"],
+                recommended: ["AP Calculus AB", "AP Calculus BC", "AP Physics 1", "AP Physics 2", "AP Statistics"],
+                useful: ["AP Psychology", "AP English Language and Composition"],
+                gened: ["AP Macroeconomics", "AP Microeconomics"]
+            },
+            "biology": {
+                name: "Biology",
+                aliases: ["biological sciences", "biochemistry", "biotechnology", "molecular biology", "ecology", "marine biology", "neuroscience"],
+                essential: ["AP Biology", "AP Chemistry"],
+                recommended: ["AP Calculus AB", "AP Statistics"],
+                useful: ["AP Physics 1", "AP Environmental Science", "AP Psychology"],
+                gened: ["AP English Language and Composition"]
+            },
+            "chemistry": {
+                name: "Chemistry",
+                aliases: ["chemical sciences", "pharmaceutical sciences"],
+                essential: ["AP Chemistry", "AP Calculus BC"],
+                recommended: ["AP Physics C: Mechanics", "AP Biology"],
+                useful: ["AP Statistics", "AP Computer Science A"],
+                gened: ["AP English Language and Composition"]
+            },
+            "physics": {
+                name: "Physics",
+                aliases: ["astrophysics", "astronomy", "applied physics", "theoretical physics"],
+                essential: ["AP Physics C: Mechanics", "AP Physics C: Electricity and Magnetism", "AP Calculus BC"],
+                recommended: ["AP Chemistry", "AP Physics 2: Algebra-Based"],
+                useful: ["AP Computer Science A", "AP Statistics"],
+                gened: ["AP English Language and Composition"]
+            },
+            "mathematics": {
+                name: "Mathematics",
+                aliases: ["math", "applied math", "pure math", "statistics", "actuarial science"],
+                essential: ["AP Calculus BC", "AP Statistics"],
+                recommended: ["AP Physics C: Mechanics", "AP Computer Science A"],
+                useful: ["AP Physics 1", "AP Macroeconomics", "AP Microeconomics"],
+                gened: ["AP English Language and Composition"]
+            },
+            "environmental science": {
+                name: "Environmental Science",
+                aliases: ["environmental studies", "sustainability", "ecology", "environmental engineering"],
+                essential: ["AP Environmental Science", "AP Biology", "AP Chemistry"],
+                recommended: ["AP Calculus AB", "AP Statistics"],
+                useful: ["AP Physics 1", "AP Human Geography"],
+                gened: ["AP English Language and Composition"]
+            },
+            // Business & Econ
+            "business": {
+                name: "Business",
+                aliases: ["business administration", "mba", "management", "entrepreneurship", "accounting", "finance", "marketing", "international business", "supply chain"],
+                essential: ["AP Microeconomics", "AP Macroeconomics", "AP Business with Personal Finance"],
+                recommended: ["AP Statistics", "AP Calculus AB", "AP English Language and Composition"],
+                useful: ["AP Psychology", "AP Computer Science Principles", "AP United States History"],
+                gened: ["AP Psychology", "AP United States Government and Politics"]
+            },
+            "finance": {
+                name: "Finance",
+                aliases: ["investment banking", "financial planning", "quantitative finance"],
+                essential: ["AP Calculus AB", "AP Statistics"],
+                recommended: ["AP Microeconomics", "AP Macroeconomics", "AP Business with Personal Finance"],
+                useful: ["AP Computer Science A", "AP Psychology"],
+                gened: ["AP English Language and Composition"]
+            },
+            "economics": {
+                name: "Economics",
+                aliases: ["econometrics", "political economy", "development economics"],
+                essential: ["AP Microeconomics", "AP Macroeconomics", "AP Calculus AB"],
+                recommended: ["AP Statistics", "AP United States History", "AP Business with Personal Finance"],
+                useful: ["AP Psychology", "AP Computer Science A", "AP Comparative Government and Politics"],
+                gened: ["AP English Language and Composition"]
+            },
+            "marketing": {
+                name: "Marketing",
+                aliases: ["advertising", "digital marketing", "brand management"],
+                essential: ["AP Psychology", "AP Statistics"],
+                recommended: ["AP Microeconomics", "AP Macroeconomics", "AP English Language and Composition", "AP Business with Personal Finance"],
+                useful: ["AP Computer Science Principles", "AP Art History"],
+                gened: ["AP United States History"]
+            },
+            // Humanities & Social Sciences
+            "english": {
+                name: "English / Literature",
+                aliases: ["english literature", "creative writing", "rhetoric", "comparative literature", "linguistics"],
+                essential: ["AP English Language and Composition", "AP English Literature and Composition"],
+                recommended: ["AP United States History", "AP World History: Modern", "AP Psychology"],
+                useful: ["AP European History", "AP Art History", "AP Comparative Government and Politics"],
+                gened: ["AP Macroeconomics", "AP Microeconomics"]
+            },
+            "history": {
+                name: "History",
+                aliases: ["historian", "archival studies", "public history"],
+                essential: ["AP United States History", "AP European History", "AP World History: Modern"],
+                recommended: ["AP English Language and Composition", "AP Comparative Government and Politics"],
+                useful: ["AP Art History", "AP Human Geography", "AP African American Studies"],
+                gened: ["AP Macroeconomics", "AP Microeconomics"]
+            },
+            "political science": {
+                name: "Political Science",
+                aliases: ["government", "international relations", "public policy", "law", "pre-law", "legal studies", "diplomacy", "political theory"],
+                essential: ["AP United States Government and Politics", "AP Comparative Government and Politics"],
+                recommended: ["AP United States History", "AP Macroeconomics", "AP Microeconomics"],
+                useful: ["AP World History: Modern", "AP European History", "AP Psychology"],
+                gened: ["AP English Language and Composition"]
+            },
+            "psychology": {
+                name: "Psychology",
+                aliases: ["clinical psychology", "cognitive science", "counseling", "neuropsychology"],
+                essential: ["AP Psychology"],
+                recommended: ["AP Biology", "AP Statistics"],
+                useful: ["AP English Language and Composition", "AP United States History", "AP Calculus AB"],
+                gened: ["AP Macroeconomics", "AP Microeconomics"]
+            },
+            "sociology": {
+                name: "Sociology",
+                aliases: ["cultural studies", "demography", "social sciences"],
+                essential: ["AP Psychology", "AP United States History"],
+                recommended: ["AP Human Geography", "AP Statistics", "AP English Language and Composition"],
+                useful: ["AP World History: Modern", "AP Macroeconomics", "AP Microeconomics"],
+                gened: ["AP Comparative Government and Politics"]
+            },
+            "philosophy": {
+                name: "Philosophy",
+                aliases: ["ethics", "logic", "metaphysics", "moral philosophy"],
+                essential: ["AP English Language and Composition", "AP English Literature and Composition"],
+                recommended: ["AP United States History", "AP European History", "AP Psychology"],
+                useful: ["AP Macroeconomics", "AP Microeconomics", "AP Comparative Government and Politics"],
+                gened: ["AP Calculus AB"]
+            },
+            "cybersecurity": {
+                name: "Cybersecurity",
+                aliases: ["information security", "network security", "cyber defense", "digital forensics", "it security", "cyber operations"],
+                essential: ["AP Cybersecurity", "AP Computer Science A"],
+                recommended: ["AP Calculus AB", "AP Statistics"],
+                useful: ["AP Physics 1: Algebra-Based", "AP Psychology", "AP English Language and Composition"],
+                gened: ["AP Macroeconomics", "AP Microeconomics"]
+            },
+            // Arts & Design
+            "art history": {
+                name: "Art History",
+                aliases: ["museum studies", "visual culture", "conservation"],
+                essential: ["AP Art History"],
+                recommended: ["AP European History", "AP English Literature and Composition"],
+                useful: ["AP Studio Art courses", "AP World History: Modern"],
+                gened: ["AP Psychology", "AP Macroeconomics"]
+            },
+            "studio art": {
+                name: "Studio Art / Fine Arts",
+                aliases: ["fine arts", "visual arts", "art and design", "animation", "illustration", "painting", "sculpture"],
+                essential: ["AP Drawing", "AP 2-D Art and Design", "AP 3-D Art and Design"],
+                recommended: ["AP Art History"],
+                useful: ["AP Psychology", "AP English Literature and Composition"],
+                gened: ["AP United States History"]
+            },
+            "music": {
+                name: "Music / Music Performance",
+                aliases: ["music performance", "music education", "music composition", "audio engineering"],
+                essential: ["AP Music Theory"],
+                recommended: ["AP Psychology", "AP English Language and Composition"],
+                useful: ["AP Physics 1", "AP Calculus AB", "AP United States History"],
+                gened: ["AP Macroeconomics"]
+            },
+            // Languages
+            "international studies": {
+                name: "International Studies",
+                aliases: ["global studies", "area studies", "foreign affairs", "translation", "interpretation"],
+                essential: ["AP World History: Modern", "AP Comparative Government and Politics"],
+                recommended: ["AP English Language and Composition", "AP Macroeconomics", "AP Microeconomics"],
+                useful: ["Any AP World Language", "AP Human Geography", "AP European History"],
+                gened: ["AP Psychology", "AP United States History"]
+            },
+            // Education
+            "education": {
+                name: "Education",
+                aliases: ["teaching", "early childhood education", "secondary education", "special education", "educational psychology"],
+                essential: ["AP Psychology", "AP English Language and Composition"],
+                recommended: ["AP United States History", "AP Statistics"],
+                useful: ["AP Biology", "AP Environmental Science", "AP Human Geography"],
+                gened: ["AP Macroeconomics", "AP Microeconomics"]
+            },
+            // Architecture
+            "architecture": {
+                name: "Architecture",
+                aliases: ["architectural engineering", "urban planning", "landscape architecture", "interior design"],
+                essential: ["AP Calculus AB", "AP Physics 1: Algebra-Based", "AP 2-D Art and Design", "AP 3-D Art and Design"],
+                recommended: ["AP Art History", "AP Drawing"],
+                useful: ["AP Environmental Science", "AP United States History"],
+                gened: ["AP English Language and Composition"]
+            },
+            // Film / Media
+            "film": {
+                name: "Film / Media Studies",
+                aliases: ["cinema studies", "media production", "broadcasting", "television", "digital media"],
+                essential: ["AP English Language and Composition", "AP English Literature and Composition"],
+                recommended: ["AP Art History", "AP Psychology", "AP United States History"],
+                useful: ["AP Music Theory", "AP Studio Art courses"],
+                gened: ["AP Macroeconomics", "AP Microeconomics"]
+            },
+            "nursing": {
+                name: "Nursing",
+                aliases: ["registered nursing", "bsn", "nurse", "healthcare"],
+                essential: ["AP Biology", "AP Chemistry"],
+                recommended: ["AP Psychology", "AP Statistics", "AP Calculus AB"],
+                useful: ["AP English Language and Composition", "AP Microeconomics"],
+                gened: ["AP Macroeconomics", "AP United States History"]
+            },
+            "public health": {
+                name: "Public Health",
+                aliases: ["health administration", "health sciences", "epidemiology", "community health"],
+                essential: ["AP Biology", "AP Psychology"],
+                recommended: ["AP Chemistry", "AP Statistics", "AP Environmental Science"],
+                useful: ["AP Calculus AB", "AP Macroeconomics", "AP Microeconomics"],
+                gened: ["AP United States History", "AP Human Geography"]
+            },
+            "pharmacy": {
+                name: "Pharmacy / Pharmaceutical Sciences",
+                aliases: ["pharmacology", "pharmd", "drug discovery", "pharmaceuticals"],
+                essential: ["AP Chemistry", "AP Biology"],
+                recommended: ["AP Calculus AB", "AP Statistics"],
+                useful: ["AP Psychology", "AP Physics 1", "AP Microeconomics"],
+                gened: ["AP English Language and Composition"]
+            },
+            "physical therapy": {
+                name: "Physical Therapy / Kinesiology",
+                aliases: ["kinesiology", "exercise science", "sports medicine", "occupational therapy", "athletic training"],
+                essential: ["AP Biology", "AP Psychology"],
+                recommended: ["AP Chemistry", "AP Physics 1", "AP Statistics"],
+                useful: ["AP Calculus AB", "AP Environmental Science"],
+                gened: ["AP English Language and Composition"]
+            },
+            "communications": {
+                name: "Communications / Media Studies",
+                aliases: ["communication", "mass communication", "media studies", "broadcasting", "digital media", "strategic communication"],
+                essential: ["AP English Language and Composition", "AP Psychology"],
+                recommended: ["AP United States History", "AP Statistics"],
+                useful: ["AP English Literature and Composition", "AP Art History", "AP Macroeconomics"],
+                gened: ["AP Microeconomics", "AP United States Government and Politics"]
+            },
+            "journalism": {
+                name: "Journalism",
+                aliases: ["broadcast journalism", "news", "reporter", "editorial", "sports journalism"],
+                essential: ["AP English Language and Composition"],
+                recommended: ["AP United States History", "AP Psychology", "AP Statistics"],
+                useful: ["AP English Literature and Composition", "AP Art History", "AP Comparative Government and Politics"],
+                gened: ["AP Macroeconomics", "AP Microeconomics"]
+            },
+            "public relations": {
+                name: "Public Relations",
+                aliases: ["pr", "strategic communications", "corporate communications", "media relations"],
+                essential: ["AP English Language and Composition", "AP Psychology"],
+                recommended: ["AP Statistics", "AP United States History", "AP Macroeconomics"],
+                useful: ["AP English Literature and Composition", "AP Art History"],
+                gened: ["AP Microeconomics", "AP United States Government and Politics"]
+            },
+            "criminal justice": {
+                name: "Criminal Justice",
+                aliases: ["criminology", "law enforcement", "forensic science", "corrections", "legal studies"],
+                essential: ["AP Psychology", "AP United States Government and Politics"],
+                recommended: ["AP United States History", "AP English Language and Composition"],
+                useful: ["AP Statistics", "AP Biology", "AP Comparative Government and Politics"],
+                gened: ["AP Macroeconomics", "AP Microeconomics"]
+            },
+            "accounting": {
+                name: "Accounting",
+                aliases: ["accountancy", "cpa", "auditing", "taxation", "bookkeeping"],
+                essential: ["AP Calculus AB", "AP Statistics"],
+                recommended: ["AP Microeconomics", "AP Macroeconomics", "AP Business with Personal Finance"],
+                useful: ["AP Psychology", "AP Computer Science Principles"],
+                gened: ["AP English Language and Composition"]
+            },
+            "hospitality management": {
+                name: "Hospitality Management",
+                aliases: ["hotel management", "tourism", "event management", "culinary management", "food service management"],
+                essential: ["AP Psychology", "AP Microeconomics"],
+                recommended: ["AP Macroeconomics", "AP Statistics", "AP Business with Personal Finance"],
+                useful: ["AP English Language and Composition", "AP Environmental Science"],
+                gened: ["AP United States History"]
+            },
+            "real estate": {
+                name: "Real Estate",
+                aliases: ["property management", "real estate development", "commercial real estate"],
+                essential: ["AP Microeconomics", "AP Macroeconomics", "AP Business with Personal Finance"],
+                recommended: ["AP Calculus AB", "AP Statistics"],
+                useful: ["AP Psychology", "AP Environmental Science"],
+                gened: ["AP English Language and Composition"]
+            },
+            "data science": {
+                name: "Data Science",
+                aliases: ["data analytics", "business analytics", "big data", "data engineering", "analytics"],
+                essential: ["AP Calculus BC", "AP Statistics", "AP Computer Science A"],
+                recommended: ["AP Psychology", "AP Macroeconomics", "AP Microeconomics"],
+                useful: ["AP Computer Science Principles", "AP Physics 1"],
+                gened: ["AP English Language and Composition"]
+            },
+            "information technology": {
+                name: "Information Technology",
+                aliases: ["it", "information systems", "network administration", "systems administration", "it management"],
+                essential: ["AP Computer Science A", "AP Computer Science Principles"],
+                recommended: ["AP Calculus AB", "AP Statistics", "AP Cybersecurity"],
+                useful: ["AP Physics 1", "AP Psychology", "AP English Language and Composition"],
+                gened: ["AP Macroeconomics", "AP Microeconomics"]
+            },
+            "game design": {
+                name: "Game Design",
+                aliases: ["video game design", "computer graphics game design", "game development", "interactive media"],
+                essential: ["AP Computer Science A", "AP Calculus AB"],
+                recommended: ["AP Physics C: Mechanics", "AP Art History"],
+                useful: ["AP Computer Science Principles", "AP Psychology", "AP English Language and Composition"],
+                gened: ["AP Macroeconomics", "AP Microeconomics"]
+            },
+            "graphic design": {
+                name: "Graphic Design",
+                aliases: ["visual communications", "commercial art", "digital design", "visual design"],
+                essential: ["AP 2-D Art and Design", "AP Drawing"],
+                recommended: ["AP Art History", "AP Psychology", "AP Computer Science Principles"],
+                useful: ["AP English Language and Composition", "AP English Literature and Composition"],
+                gened: ["AP United States History"]
+            },
+            "biomedical engineering": {
+                name: "Biomedical Engineering",
+                aliases: ["bioengineering", "medical engineering", "biomechanics"],
+                essential: ["AP Biology", "AP Chemistry", "AP Calculus BC"],
+                recommended: ["AP Physics C: Mechanics", "AP Physics 1: Algebra-Based"],
+                useful: ["AP Statistics", "AP Computer Science A"],
+                gened: ["AP English Language and Composition", "AP Psychology"]
+            },
+            "social work": {
+                name: "Social Work",
+                aliases: ["human services", "community services", "family studies", "child welfare"],
+                essential: ["AP Psychology", "AP English Language and Composition"],
+                recommended: ["AP Biology", "AP United States History", "AP Statistics"],
+                useful: ["AP Macroeconomics", "AP Microeconomics", "AP Human Geography"],
+                gened: ["AP United States Government and Politics"]
+            },
+            "anthropology": {
+                name: "Anthropology",
+                aliases: ["archaeology", "cultural anthropology", "biological anthropology", "linguistic anthropology"],
+                essential: ["AP Psychology", "AP Human Geography"],
+                recommended: ["AP World History: Modern", "AP Biology", "AP English Language and Composition"],
+                useful: ["AP United States History", "AP Comparative Government and Politics", "AP Environmental Science"],
+                gened: ["AP Macroeconomics", "AP Microeconomics"]
+            },
+            "theology": {
+                name: "Theology / Religious Studies",
+                aliases: ["religious studies", "divinity", "biblical studies", "ministry", "pastoral studies"],
+                essential: ["AP English Language and Composition", "AP English Literature and Composition"],
+                recommended: ["AP World History: Modern", "AP Psychology", "AP United States History"],
+                useful: ["AP European History", "AP Comparative Government and Politics", "AP Art History"],
+                gened: ["AP Macroeconomics", "AP Microeconomics"]
+            },
+            // Undecided / Liberal Arts
+            "undecided": {
+                name: "Undecided / Liberal Arts",
+                aliases: ["liberal arts", "general studies", "exploratory", "open major"],
+                essential: ["AP English Language and Composition"],
+                recommended: ["AP Calculus AB", "AP Biology", "AP United States History", "AP Psychology"],
+                useful: ["AP Statistics", "AP Environmental Science", "AP Macroeconomics", "AP Microeconomics"],
+                gened: ["AP World History: Modern", "AP Art History", "AP Human Geography"]
+            }
+        };
+
+        // Helper: normalize text
+        function normalize(text) {
+            return text.toLowerCase().replace(/[^a-z0-9\s]/g, '').trim();
+        }
+
+        // Helper: find best matching major
+        function findMajor(query) {
+            const q = normalize(query);
+            if (!q) return null;
+            
+            let bestMatch = null;
+            let bestScore = 0;
+            
+            for (const [key, data] of Object.entries(majorMap)) {
+                const candidates = [key, data.name.toLowerCase(), ...data.aliases];
+                for (const candidate of candidates) {
+                    const c = normalize(candidate);
+                    // Exact match
+                    if (q === c) return key;
+                    // Starts with
+                    if (c.startsWith(q) || q.startsWith(c)) {
+                        const score = Math.min(q.length, c.length) / Math.max(q.length, c.length);
+                        if (score > bestScore) { bestScore = score; bestMatch = key; }
+                    }
+                    // Contains
+                    if (c.includes(q) || q.includes(c)) {
+                        const score = Math.min(q.length, c.length) / Math.max(q.length, c.length) * 0.8;
+                        if (score > bestScore) { bestScore = score; bestMatch = key; }
+                    }
+                    // Word overlap
+                    const qWords = q.split(/\s+/);
+                    const cWords = c.split(/\s+/);
+                    const overlap = qWords.filter(w => cWords.includes(w)).length;
+                    if (overlap > 0) {
+                        const score = (overlap / Math.max(qWords.length, cWords.length)) * 0.7;
+                        if (score > bestScore) { bestScore = score; bestMatch = key; }
+                    }
+                }
+            }
+            return bestScore > 0.3 ? bestMatch : null;
+        }
+
+        function getPriorityLabel(level) {
+            const labels = {
+                essential: { text: "Essential", class: "priority-essential", badge: "badge-essential" },
+                recommended: { text: "Recommended", class: "priority-recommended", badge: "badge-recommended" },
+                useful: { text: "Useful", class: "priority-useful", badge: "badge-useful" },
+                gened: { text: "Great for Gen Ed", class: "priority-gened", badge: "badge-gened" }
+            };
+            return labels[level];
+        }
+
+        function getCategoryClass(cat) {
+            const map = {
+                "Math": "cat-math",
+                "Science": "cat-science",
+                "English": "cat-english",
+                "History": "cat-history",
+                "Arts": "cat-arts",
+                "Language": "cat-language",
+                "CS": "cat-cs",
+                "Capstone": "cat-capstone",
+                "Career": "cat-career"
+            };
+            return map[cat] || "cat-default";
+        }
+
+        function renderCourseCard(courseName, level) {
+            const course = apCourses[courseName];
+            if (!course) return "";
+            const priority = getPriorityLabel(level);
+            const catClass = getCategoryClass(course.category);
+            
+            return `
+                <div class="course-card ${priority.class} fade-in">
+                    <div class="card-header">
+                        <span class="category-badge ${catClass}">${course.category}</span>
+                        <span class="priority-badge ${priority.badge}">${priority.text}</span>
+                    </div>
+                    <h3 class="course-title">${courseName}</h3>
+                    <p class="course-duration">${course.duration} college equivalent</p>
+                    <p class="course-desc">${course.desc}</p>
+                </div>
+            `;
+        }
+
+        function setMajor(major) {
+            document.getElementById('majorInput').value = major;
+            findRecommendations();
+        }
+
+        function findRecommendations() {
+            const input = document.getElementById('majorInput').value;
+            const resultsDiv = document.getElementById('results');
+            
+            if (!input.trim()) {
+                resultsDiv.innerHTML = "";
+                return;
+            }
+            
+            const match = findMajor(input);
+            
+            if (!match) {
+                resultsDiv.innerHTML = `
+                    <div class="no-match fade-in">
+                        <div class="no-match-icon">?</div>
+                        <h3 class="no-match-title">No exact match found</h3>
+                        <p class="no-match-text">We couldn't find "<strong>${input}</strong>" in our database. Try a similar major name, or pick one of the popular options above.</p>
+                        <div class="quick-tags-alt">
+                            ${Object.values(majorMap).slice(0,10).map(m => `<button onclick="setMajor('${m.name.replace(/'/g, "\\'")}')" class="tag-btn">${m.name}</button>`).join('')}
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+            
+            const data = majorMap[match];
+            const allCourses = [
+                ...data.essential.map(c => ({ name: c, level: "essential" })),
+                ...data.recommended.map(c => ({ name: c, level: "recommended" })),
+                ...data.useful.map(c => ({ name: c, level: "useful" })),
+                ...data.gened.map(c => ({ name: c, level: "gened" }))
+            ];
+            
+            // Deduplicate
+            const seen = new Set();
+            const uniqueCourses = allCourses.filter(c => {
+                if (seen.has(c.name)) return false;
+                seen.add(c.name);
+                return true;
+            });
+            
+            // Replace "AP Studio Art courses" placeholder
+            const expandedCourses = [];
+            for (const c of uniqueCourses) {
+                if (c.name === "AP Studio Art courses") {
+                    expandedCourses.push({ name: "AP 2-D Art and Design", level: c.level });
+                    expandedCourses.push({ name: "AP 3-D Art and Design", level: c.level });
+                    expandedCourses.push({ name: "AP Drawing", level: c.level });
+                } else {
+                    expandedCourses.push(c);
+                }
+            }
+            
+            // Group by priority
+            const grouped = { essential: [], recommended: [], useful: [], gened: [] };
+            for (const c of expandedCourses) {
+                if (grouped[c.level]) grouped[c.level].push(c);
+            }
+            
+            const priorityOrder = ["essential", "recommended", "useful", "gened"];
+            const priorityTitles = {
+                essential: { title: "Essential APs", subtitle: "These are the most important courses for your major." },
+                recommended: { title: "Recommended APs", subtitle: "Strongly advised to build a competitive application." },
+                useful: { title: "Useful APs", subtitle: "Helpful electives that complement your major." },
+                gened: { title: "Great for General Education", subtitle: "Courses that often fulfill breadth or distribution requirements." }
+            };
+            
+            let html = `
+                <div class="results-header fade-in">
+                    <h2 class="results-major">${data.name}</h2>
+                    <p class="results-subtitle">Recommended AP courses based on college admissions data and course equivalencies</p>
+                </div>
+            `;
+            
+            for (const level of priorityOrder) {
+                const courses = grouped[level];
+                if (courses.length === 0) continue;
+                
+                const { title, subtitle } = priorityTitles[level];
+                html += `
+                    <div class="priority-section fade-in">
+                        <div class="section-header">
+                            <h3 class="section-title">${title}</h3>
+                            <span class="section-subtitle">${subtitle}</span>
+                        </div>
+                        <div class="course-grid">
+                            ${courses.map(c => renderCourseCard(c.name, c.level)).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // Summary stats
+            const total = expandedCourses.length;
+            const stemCount = expandedCourses.filter(c => ["Math", "Science", "CS"].includes(apCourses[c.name]?.category)).length;
+            
+            html += `
+                <div class="summary-card fade-in">
+                    <div class="stats-grid">
+                        <div class="stat">
+                            <div class="stat-number stat-blue">${total}</div>
+                            <div class="stat-label">Recommended APs</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-number stat-indigo">${stemCount}</div>
+                            <div class="stat-label">STEM-Related</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-number stat-emerald">${total - stemCount}</div>
+                            <div class="stat-label">Arts/Humanities/Social Sciences</div>
+                        </div>
+                    </div>
+                    <p class="summary-note">
+                        Remember: colleges evaluate AP choices in context. It's better to get strong grades in fewer APs than to overload and hurt your GPA. Most selective colleges expect 6–10 total APs by graduation.
+                    </p>
+                </div>
+            `;
+            
+            resultsDiv.innerHTML = html;
+        }
+
+        // Enter key support
+        document.getElementById('majorInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') findRecommendations();
+        });
+
+        // Suggestions logic
+        const input = document.getElementById('majorInput');
+        const suggestionsDiv = document.getElementById('suggestions');
+        
+        input.addEventListener('input', function() {
+            const q = normalize(this.value);
+            if (!q || q.length < 2) {
+                suggestionsDiv.classList.add('hidden');
+                return;
+            }
+            
+            const matches = [];
+            for (const [key, data] of Object.entries(majorMap)) {
+                const candidates = [data.name, ...data.aliases];
+                for (const c of candidates) {
+                    if (normalize(c).includes(q)) {
+                        matches.push(data.name);
+                        break;
+                    }
+                }
+            }
+            
+            const uniqueMatches = [...new Set(matches)].slice(0, 6);
+            if (uniqueMatches.length > 0) {
+                suggestionsDiv.innerHTML = uniqueMatches.map(m => `
+                    <div class="suggestion-item" onclick="setMajor('${m.replace(/'/g, "\\'")}')">${m}</div>
+                `).join('');
+                suggestionsDiv.classList.remove('hidden');
+            } else {
+                suggestionsDiv.classList.add('hidden');
+            }
+        });
+        
+        document.addEventListener('click', function(e) {
+            if (!input.contains(e.target) && !suggestionsDiv.contains(e.target)) {
+                suggestionsDiv.classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html>
